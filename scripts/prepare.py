@@ -6,7 +6,8 @@ incrementally updates the search index and tracked registry, and preserves
 admonitions, tabs, tables, code blocks, images, math and navigation.
 """
 from __future__ import annotations
-import argparse, json, os, re, sys, time
+import argparse, json, os, re, sys, time, multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -137,9 +138,16 @@ def rewrite_links(html: str, src_rel: str, docs_root: Path):
     return re.sub(r'\b(href|src)="([^"]*)"', repl_attr, html)
 
 
+_MD_INSTANCE = None
+
+
 def convert_markdown(text: str):
-    md = markdown.Markdown(extensions=MD_EXTENSIONS, extension_configs=MD_CONFIG)
-    out = md.convert(text)
+    global _MD_INSTANCE
+    if _MD_INSTANCE is None:
+        _MD_INSTANCE = markdown.Markdown(extensions=MD_EXTENSIONS, extension_configs=MD_CONFIG)
+    else:
+        _MD_INSTANCE.reset()
+    out = _MD_INSTANCE.convert(text)
     import re as _re
     def add_alias(m):
         tag, attrs, inner = m.group(1), m.group(2), m.group(3)
@@ -162,6 +170,46 @@ def make_entry(route, title, body, src):
     plain = strip_tags(body)
     return {'u': url_for_src(src), 'r': route, 't': title,
             'h': headings[:60], 'x': plain[:12000]}
+
+
+_CMS_WORK = {}
+
+
+def _render_cms_page(item):
+    p_str, rel, route, title, pn, nav_tree = item
+    docs_root = Path(_CMS_WORK['docs_root'])
+    p = Path(p_str)
+    text = p.read_text(encoding='utf-8', errors='replace')
+    body = convert_markdown(text)
+    body = rewrite_links(body, rel, docs_root)
+    desc = ''
+    pm = re.search(r'<p>(.*?)</p>', body, flags=re.S)
+    if pm:
+        desc = strip_tags(pm.group(1))[:220]
+    pager = ''
+    if pn.get('prev'):
+        pager += f'<a class="pager prev" rel="prev" href="{attr(pn["prev"]["href"])}">&larr; {esc(pn["prev"]["title"])}</a>'
+    if pn.get('next'):
+        pager += f'<a class="pager next" rel="next" href="{attr(pn["next"]["href"])}">{esc(pn["next"]["title"])} &rarr;</a>'
+    crumbs = _CMS_WORK['all_routes_meta'][route].get('crumbs', [])
+    rec = {
+        'name': route, 'url': url_for_src(rel), 'title': title,
+        'document_title': title + ' — CMS Open Data Guide',
+        'description': desc,
+        'canonical': 'https://cms-opendata-guide.web.cern.ch' + url_for_src(rel),
+        'src_path': rel, 'body': body,
+        'has_math': ('class="arithmatex"' in body or '\\(' in body or '\\[' in body),
+        'site_name': 'CMS Open Data Guide',
+        'breadcrumbs': esc(' / '.join(crumbs)),
+        'pager_html': pager,
+    }
+    if MODE == 'faithful':
+        rec.update({'sidebar': render_sidebar(nav_tree, route), 'fallback_nav': False})
+    else:
+        rec.update({'sidebar': '', 'fallback_nav': False})
+    rpath = GEN / 'routes' / (route + '.json')
+    changed = write_json_if_changed(rpath, rec, compact=True)
+    return route, changed
 
 
 def prepare(source_dir: Path, stage='all', force=False):
@@ -247,6 +295,7 @@ def prepare(source_dir: Path, stage='all', force=False):
             if r not in all_routes_meta:
                 rf.unlink(); removed = PUBLIC / (r + '.html')
                 if removed.exists(): removed.unlink()
+        jobs = []
         for p in md_files:
             rel = p.relative_to(docs_root).as_posix()
             route = route_for_src(rel)
@@ -254,44 +303,18 @@ def prepare(source_dir: Path, stage='all', force=False):
             rpath = GEN / 'routes' / (route + '.json')
             if p not in to_render and rpath.exists():
                 continue
-            t1 = time.perf_counter()
-            text = p.read_text(encoding='utf-8', errors='replace')
-            body = convert_markdown(text)
-            body = rewrite_links(body, rel, docs_root)
-            # Mark external links for accessible new-window behaviour (preserved href)
-            desc = ''
-            pm = re.search(r'<p>(.*?)</p>', body, flags=re.S)
-            if pm:
-                desc = strip_tags(pm.group(1))[:220]
-            pn = prev_next.get(route, {})
-            pager = ''
-            if pn.get('prev'):
-                pager += f'<a class="pager prev" rel="prev" href="{attr(pn["prev"]["href"])}">&larr; {esc(pn["prev"]["title"])}</a>'
-            if pn.get('next'):
-                pager += f'<a class="pager next" rel="next" href="{attr(pn["next"]["href"])}">{esc(pn["next"]["title"])} &rarr;</a>'
-            crumbs = all_routes_meta[route].get('crumbs', [])
-            rec = {
-                'name': route, 'url': url_for_src(rel), 'title': title,
-                'document_title': title + ' — CMS Open Data Guide',
-                'description': desc,
-                'canonical': 'https://cms-opendata-guide.web.cern.ch' + url_for_src(rel),
-                'src_path': rel, 'body': body,
-                'has_math': ('class="arithmatex"' in body or '\\(' in body or '\\[' in body),
-                'site_name': 'CMS Open Data Guide',
-                'breadcrumbs': esc(' / '.join(crumbs)),
-                'pager_html': pager,
-            }
-            if MODE == 'faithful':
-                rec.update({
-                    'sidebar': render_sidebar(nav_tree, route),
-                    'fallback_nav': False,
-                })
-            else:
-                # Agent layout keeps navigation data-driven to avoid duplicating
-                # the full navigation tree in every HTML document.
-                rec.update({'sidebar': '', 'fallback_nav': False})
-            if write_json_if_changed(rpath, rec, compact=True):
-                changed_routes.append(route)
+            jobs.append((str(p), rel, route, title, prev_next.get(route, {}), nav_tree))
+        _CMS_WORK.clear(); _CMS_WORK.update({'docs_root': str(docs_root), 'all_routes_meta': all_routes_meta})
+        workers = int(os.environ.get('NIFT_CERN_WORKERS', str(min(4, os.cpu_count() or 1))))
+        if len(jobs) > 4 and workers > 1:
+            ctxmp = multiprocessing.get_context('fork')
+            with ProcessPoolExecutor(max_workers=workers, mp_context=ctxmp) as ex:
+                for route, changed in ex.map(_render_cms_page, jobs, chunksize=4):
+                    if changed: changed_routes.append(route)
+        else:
+            for job in jobs:
+                route, changed = _render_cms_page(job)
+                if changed: changed_routes.append(route)
         # navigation JSON for both, used by agent and by faithful mobile/site
         write_json_if_changed(PUBLIC / 'data' / 'nav.json', nav_tree, compact=True)
         # Homepage data for agent cards/local search
