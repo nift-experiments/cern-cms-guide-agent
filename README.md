@@ -16,8 +16,8 @@ Not affiliated with, authorised by, sponsored by or endorsed by CERN or the upst
 Compact flat Nift HTML template, data-driven navigation JSON, reduced chrome and shared vanilla search controller.
 
 - Routes/corpus: 58 authored Markdown pages -> 58 routes; llms.txt + data/nav.json + data/docs.json exports
-- Verification: 0 issues: full route/content comparison against pinned MkDocs baseline; negative controls 10/10 detected.
-- Performance (agent, local workstation, **not Linode-certified**): Local workstation medians: cold full 0.527 s, settled no-change 0.067 s (0 pages), single doc edit 0.073 s (1 page), template edit 0.085 s (58 pages); public payload 6.70 MB vs faithful 7.06 MB; generated contexts 1.19 MB vs 1.53 MB.
+- Verification: Round 2: 0 issues against pinned MkDocs baseline on both variants; negative controls 10/10; Linode Lighthouse initially exposed agent template CLS 0.945, fixed by restoring semantic layout classes and rebuilding; responsive overflow audit 0/224.
+- Performance (agent, Round 2 Linode raw samples; no 95% CI; local Round 1 archive in campaign evidence): Round 2 Linode (raw samples, no 95% CI): cold 0.95 s vs MkDocs Material 1.60-1.66 s; settled no-change 0.075 s (0 rebuilt); doc edit 0.150 s (1 page); template edit 0.102 s (58 pages). Public 6.70 MB; generated 1.19 MB; search 281 KB; agent adds llms.txt/nav/docs indexes.
 
 ## Reproduce
 
@@ -30,7 +30,7 @@ Generated contexts and output trees are gitignored. Upstream source is fetched a
 
 ## Known limitations
 
-- Benchmarks were measured on a local Linux workstation, not a dedicated Linode; they are exploratory comparisons, not statistically certified Linode publication results. See campaign `evidence/provenance.json` and `HANDOVER.md`.
+- Round 2 benchmarks were measured on a temporary Linode g6-dedicated-4 as raw samples without 95% CI; Round 1 local measurements are archived. See campaign `evidence/round2/` and `HANDOVER.md`. Expanded ROOT Reference has one known TOC anchor; Open Data batch maintenance differs on 2-3 of 31,671 routes for batches >=10. No generated output is committed.
 - This is an experimental migration of the stated scope, not a claim of complete upstream replacement (see `investigation/KNOWN-DIVERGENCES.md`).
 - No official CERN endorsement or production deployment is implied.
 

@@ -341,30 +341,30 @@ def prepare(source_dir: Path, stage='all', force=False):
         cache_path = GEN / 'search-cache.json'
         cache = read_json(cache_path, {}) or {'entries': {}}
         entries = dict(cache.get('entries', {}))
-        if (not force) and changed_routes and (PUBLIC / 'search-index.json').exists():
-            for route in deleted_routes:
-                entries.pop(route, None)
-            for route in changed_routes:
-                rf = GEN / 'routes' / (route + '.json')
-                if not rf.exists():
-                    entries.pop(route, None); continue
-                rec = read_json(rf)
-                entries[route] = make_entry(route, rec.get('title', route), rec.get('body', ''), rec.get('src_path', route + '.md'))
-            parsed = len(changed_routes)
+        if (not force) and (PUBLIC / 'search-index.json').exists() and cache_path.exists() and not changed_routes:
+            result['search'] = {'docs': len(entries), 'parsed': 0, 'skipped': True, 'seconds': round(time.perf_counter() - t0, 4)}
         else:
-            entries = {}
-            parsed = 0
-            for rf in sorted((GEN / 'routes').rglob('*.json')):
-                route = rf.relative_to(GEN / 'routes').with_suffix('').as_posix()
-                rec = read_json(rf)
-                entries[route] = make_entry(route, rec.get('title', route), rec.get('body', ''), rec.get('src_path', route + '.md'))
-                parsed += 1
-        docs = sorted(entries.values(), key=lambda e: e['u'])
-        write_json_if_changed(cache_path, {'entries': entries}, compact=True)
-        write_text_if_changed(PUBLIC / 'search-index.json',
-                              json.dumps({'version': 1, 'docs': docs}, ensure_ascii=False, separators=(',', ':')))
-        result['search'] = {'docs': len(docs), 'parsed': parsed, 'seconds': round(time.perf_counter() - t0, 3)}
-
+            if (not force) and changed_routes and (PUBLIC / 'search-index.json').exists():
+                for route in deleted_routes:
+                    entries.pop(route, None)
+                for route in changed_routes:
+                    rf = GEN / 'routes' / (route + '.json')
+                    if not rf.exists():
+                        entries.pop(route, None); continue
+                    rec = read_json(rf)
+                    entries[route] = make_entry(route, rec.get('title', route), rec.get('body', ''), rec.get('src_path', route + '.md'))
+                parsed = len(changed_routes)
+            else:
+                entries = {}; parsed = 0
+                for rf in sorted((GEN / 'routes').rglob('*.json')):
+                    route = rf.relative_to(GEN / 'routes').with_suffix('').as_posix()
+                    rec = read_json(rf)
+                    entries[route] = make_entry(route, rec.get('title', route), rec.get('body', ''), rec.get('src_path', route + '.md'))
+                    parsed += 1
+            docs = sorted(entries.values(), key=lambda e: e['u'])
+            write_json_if_changed(cache_path, {'entries': entries}, compact=True)
+            write_text_if_changed(PUBLIC / 'search-index.json', json.dumps({'version': 1, 'docs': docs}, ensure_ascii=False, separators=(',', ':')))
+            result['search'] = {'docs': len(docs), 'parsed': parsed, 'seconds': round(time.perf_counter() - t0, 3)}
     if 'track' in steps:
         t0 = time.perf_counter()
         tracked = [{'name': route, 'title': all_routes_meta[route]['title'],

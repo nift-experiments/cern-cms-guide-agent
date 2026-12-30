@@ -14,8 +14,8 @@ Generation/verification commands are listed in the repository README. Upstream s
 
 ## Verification evidence
 
-0 issues: full route/content comparison against pinned MkDocs baseline; negative controls 10/10 detected.
+Round 2: 0 issues against pinned MkDocs baseline on both variants; negative controls 10/10; Linode Lighthouse initially exposed agent template CLS 0.945, fixed by restoring semantic layout classes and rebuilding; responsive overflow audit 0/224.
 
-## Benchmark evidence (local workstation; not Linode-certified)
+## Benchmark evidence (temporary Linode Round 2 raw samples; R1 local in archive)
 
-Local workstation medians: cold full 0.527 s, settled no-change 0.067 s (0 pages), single doc edit 0.073 s (1 page), template edit 0.085 s (58 pages); public payload 6.70 MB vs faithful 7.06 MB; generated contexts 1.19 MB vs 1.53 MB.
+Round 2 Linode (raw samples, no 95% CI): cold 0.95 s vs MkDocs Material 1.60-1.66 s; settled no-change 0.075 s (0 rebuilt); doc edit 0.150 s (1 page); template edit 0.102 s (58 pages). Public 6.70 MB; generated 1.19 MB; search 281 KB; agent adds llms.txt/nav/docs indexes.

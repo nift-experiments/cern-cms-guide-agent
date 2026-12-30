@@ -14,10 +14,10 @@ $[mp := "generated/routes/" + page.name + ".json"]$[d := inject(mp)]
 </head>
 <body data-theme="light">
 <a class="skip-link" href="#main">Skip to main content</a>
-<header><button class="icon-btn" type="button" id="nav-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle navigation">☰</button><a href="/index.html"><strong>CMS Open Data Guide</strong></a><span style="flex:1"></span><button type="button" id="search-open">Search</button><button type="button" id="theme-toggle" aria-label="Toggle theme">◐</button><a href="https://github.com/cernopendata/cms-opendata-guide">GitHub</a></header>
-<div id="layout">
-<aside id="sidebar"><nav id="nav" aria-label="Guide navigation" data-nav-url="/data/nav.json"><noscript><a href="/index.html">Home</a> · <a href="/faq/">FAQ</a> · <a href="/about/">About</a></noscript></nav></aside>
-<main id="main">
+<header class="topbar"><button class="icon-btn nav-toggle" type="button" id="nav-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle navigation">☰</button><a class="brand" href="/index.html"><strong>CMS Open Data Guide</strong></a><span style="flex:1"></span><button class="icon-btn search-open" type="button" id="search-open">Search</button><button class="icon-btn theme-toggle" type="button" id="theme-toggle" aria-label="Toggle theme">◐</button><a class="icon-btn" href="https://github.com/cernopendata/cms-opendata-guide" aria-label="Upstream GitHub">GitHub</a></header>
+<div class="layout">
+<aside id="sidebar" class="sidebar"><div class="sidebar-inner"><nav id="nav" class="site-nav" aria-label="Guide navigation" data-nav-url="/data/nav.json"><noscript><a href="/index.html">Home</a> · <a href="/faq/">FAQ</a> · <a href="/about/">About</a></noscript></nav></div></aside>
+<main id="main" class="main">
 <article class="prose">
 $[d.body]
 </article>
@@ -25,7 +25,7 @@ $[d.body]
 <footer class="doc-footer"><p>CMS Open Data Guide · upstream <a href="https://github.com/cernopendata/cms-opendata-guide">cernopendata/cms-opendata-guide</a> · experimental Nift migration; not an official CERN publication.</p></footer>
 </main>
 </div>
-<dialog id="search-dialog" aria-labelledby="search-title"><h2 id="search-title">Search the guide</h2><button type="button" id="search-close" aria-label="Close search">×</button><input id="search-input" type="search" aria-label="Search pages"><div id="search-results" role="listbox"></div><p id="search-status" role="status"></p></dialog>
+<dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title"><div class="search-panel"><div class="search-head"><h2 id="search-title">Search the guide</h2><button class="icon-btn search-close" type="button" id="search-close" aria-label="Close search">×</button></div><input id="search-input" class="search-input" type="search" aria-label="Search pages"><div id="search-results" class="search-results" role="listbox"></div><p id="search-status" class="search-status" role="status"></p></div></dialog>
 <script src="/assets/site.js" defer></script>
 <div hidden aria-hidden="true">@content</div>
 </body>
