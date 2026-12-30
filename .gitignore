@@ -1,0 +1,7 @@
+generated/
+public/
+content/
+source/docs/
+__pycache__/
+*.pyc
+.nift/.lock

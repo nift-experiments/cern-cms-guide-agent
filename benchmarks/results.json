@@ -1,0 +1,14 @@
+{
+ "repo": "cern-cms-guide-agent",
+ "mode": "agent",
+ "host": "local workstation (not Linode-certified)",
+ "summary": {
+  "cold": 0.527,
+  "noop": 0.067,
+  "edit": 0.073,
+  "template": 0.085,
+  "upstream_mkdocs": 0.92
+ },
+ "details": "Local workstation medians: cold full 0.527 s, settled no-change 0.067 s (0 pages), single doc edit 0.073 s (1 page), template edit 0.085 s (58 pages); public payload 6.70 MB vs faithful 7.06 MB; generated contexts 1.19 MB vs 1.53 MB.",
+ "source": "cern-campaign/evidence"
+}
