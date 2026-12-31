@@ -21,10 +21,6 @@ SOURCE_NAV = read_json(ROOT / 'source' / 'nav.json', {}) or {}
 GEN = ROOT / 'generated'
 PUBLIC = ROOT / 'public'
 
-try:
-    import markdown
-except Exception as exc:  # pragma: no cover
-    raise SystemExit('Python-Markdown is required: pip install -r requirements.txt') from exc
 
 MD_EXTENSIONS = [
     'extra', 'toc', 'sane_lists', 'admonition', 'pymdownx.details',
@@ -142,6 +138,7 @@ _MD_INSTANCE = None
 
 
 def convert_markdown(text: str):
+    import markdown
     global _MD_INSTANCE
     if _MD_INSTANCE is None:
         _MD_INSTANCE = markdown.Markdown(extensions=MD_EXTENSIONS, extension_configs=MD_CONFIG)
