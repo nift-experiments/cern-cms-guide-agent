@@ -6,8 +6,7 @@ incrementally updates the search index and tracked registry, and preserves
 admonitions, tabs, tables, code blocks, images, math and navigation.
 """
 from __future__ import annotations
-import argparse, json, os, re, sys, time, multiprocessing
-from concurrent.futures import ProcessPoolExecutor
+import argparse, json, os, re, sys, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -304,6 +303,8 @@ def prepare(source_dir: Path, stage='all', force=False):
         _CMS_WORK.clear(); _CMS_WORK.update({'docs_root': str(docs_root), 'all_routes_meta': all_routes_meta})
         workers = int(os.environ.get('NIFT_CERN_WORKERS', str(min(4, os.cpu_count() or 1))))
         if len(jobs) > 4 and workers > 1:
+            import multiprocessing
+            from concurrent.futures import ProcessPoolExecutor
             ctxmp = multiprocessing.get_context('fork')
             with ProcessPoolExecutor(max_workers=workers, mp_context=ctxmp) as ex:
                 for route, changed in ex.map(_render_cms_page, jobs, chunksize=4):
