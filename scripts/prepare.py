@@ -432,3 +432,5 @@ if __name__ == '__main__':
     ap.add_argument('--force', action='store_true')
     args = ap.parse_args()
     print(json.dumps(prepare(Path(args.source_dir), args.stage, args.force), indent=1))
+    sys.stdout.flush()
+    os._exit(0)
